@@ -1,0 +1,13 @@
+{
+  "mappings": {
+    "properties": {
+      "id": { "type": "keyword" },
+      "projectId": { "type": "keyword" },
+      "type": { "type": "keyword" },
+      "areaSqft": { "type": "integer" },
+      "price": { "type": "double" },
+      "status": { "type": "keyword" },
+      "location": { "type": "text" }
+    }
+  }
+}

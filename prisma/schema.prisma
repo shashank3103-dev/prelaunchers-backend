@@ -1,0 +1,142 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  BUILDER
+  DEALER
+  INVESTOR
+  ADMIN
+}
+
+enum UnitStatus {
+  AVAILABLE
+  RESERVED
+  BOOKED
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(INVESTOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects  Project[] @relation("BuilderProjects")
+  bookings  Booking[]
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  name      String
+  location  String
+  reraNo    String
+  builder   User     @relation("BuilderProjects", fields: [builderId], references: [id])
+  builderId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  units     Unit[]
+  offers    Offer[]
+}
+
+model Unit {
+  id         String     @id @default(uuid())
+  project    Project    @relation(fields: [projectId], references: [id])
+  projectId  String
+  type       String
+  areaSqft   Int
+  price      Decimal    @db.Numeric(12,2)
+  status     UnitStatus @default(AVAILABLE)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  booking    Booking?
+}
+
+model Offer {
+  id         String   @id @default(uuid())
+  project    Project  @relation(fields: [projectId], references: [id])
+  projectId  String
+  title      String
+  details    String
+  startsAt   DateTime
+  endsAt     DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Booking {
+  id            String        @id @default(uuid())
+  unit          Unit          @relation(fields: [unitId], references: [id])
+  unitId        String        @unique
+  buyer         User          @relation(fields: [buyerId], references: [id])
+  buyerId       String
+  status        BookingStatus @default(PENDING_PAYMENT)
+  reservedUntil DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  payment       Payment?
+  contractUrl   String?
+}
+
+model Payment {
+  id          String         @id @default(uuid())
+  booking     Booking        @relation(fields: [bookingId], references: [id])
+  bookingId   String         @unique
+  amount      Decimal        @db.Numeric(12,2)
+  method      String
+  status      PaymentStatus  @default(INITIATED)
+  escrowTxnId String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Document {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  kind      String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  channel   String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String?
+  meta      Json?
+  createdAt DateTime @default(now())
+}

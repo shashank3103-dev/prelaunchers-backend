@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prelaunchers-api
+  namespace: prelaunchers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prelaunchers-api
+  template:
+    metadata:
+      labels:
+        app: prelaunchers-api
+    spec:
+      initContainers:
+        - name: prisma-migrate
+          image: ghcr.io/your-org/prelaunchers-backend:latest
+          command: ["sh", "-c"]
+          args: ["npx prisma migrate deploy"]
+          envFrom:
+            - secretRef: { name: prelaunchers-secrets }
+      containers:
+        - name: api
+          image: ghcr.io/your-org/prelaunchers-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5001
+          envFrom:
+            - configMapRef: { name: prelaunchers-app-config }
+            - secretRef: { name: prelaunchers-secrets }
+          readinessProbe:
+            httpGet: { path: /health, port: 5001 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 5001 }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
